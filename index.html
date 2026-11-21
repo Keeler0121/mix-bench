@@ -1455,12 +1455,15 @@ function learnHtml(){
 /* ---------- shared: taste checks while a batch steeps (day 3 and day 7) ---------- */
 var CHECK_OPTS = [['good','Tastes good'],['weak','Still weak'],['strong','Too strong']];
 function checkDue(b){
+  /* switched off: batches are left to steep without taste checks */
+  return null;
   if (b.done) return null; var age = (Date.now() - b.t) / DAY, c = b.checks || {};
   if (age >= 7 && !c.d7 && c.d3 && c.d3 !== 'good') return 'd7';
   if (age >= 3 && age < 14 && !c.d3) return 'd3';
   return null;
 }
 function checkHtml(b){
+  return '';
   var k = checkDue(b), c = b.checks || {}, out = '';
   if (k) out = '<div class="scheck"><div class="small" style="font-weight:700">' + (k === 'd3' ? 'Day 3 taste check' : 'Day 7 taste check') + '</div><div class="small muted" style="margin:2px 0 6px">' + (k === 'd3' ? 'Try a little. Weak now often just needs longer to steep.' : 'It was weak on day 3. How is it now?') + '</div>' +
     chips('scheck', CHECK_OPTS, '', b.id + ':' + k) + '</div>';
@@ -2840,7 +2843,7 @@ function vial(rec){
 function shortName(id){ return {nic:'Nic shot', nicvg:'Nic shot (VG)', pg:'PG', vg:'VG', sweet:'Sweetener'}[id] || ingById[id].name; }
 
 /* the version, so you can tell at a glance whether this copy is the newest (set by tools/set_version.py) */
-var APP_VERSION_PHONE = '2026-11-19-4';
+var APP_VERSION_PHONE = '2026-11-21-1';
 function appVersionText(){ var m = APP_VERSION_PHONE.match(/^(\d{4})-(\d\d)-(\d\d)-(\d+)$/); return m ? 'Version ' + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + ' (' + m[4] + ')' : ''; }
 /* ---------- tabs ---------- */
 var ICONS = {
