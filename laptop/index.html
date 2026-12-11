@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mix Bench</title>
-<meta name="mb-version" content="2026-12-11-1">
+<meta name="mb-version" content="2026-12-11-2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -502,7 +502,7 @@ details.setcard[open] > summary.sethead::after{transform:rotate(-135deg);margin-
 <script>
 (function(){
 'use strict';
-var APP_VERSION = "2026-12-11-1";
+var APP_VERSION = "2026-12-11-2";
 var SETTINGS = { finalNic:10, shotNic:20, vg:50, pg:50 };
 var SHOPS = ['Vapable','Vape and Go'];
 var COURIERS = {
@@ -552,6 +552,10 @@ var ING = [
   {id:'brasp', name:'Blue Raspberry FW', shop:'Vapable', size:10, price:1.69, multi:1.55, col:'#2E7BD6', warn:3, url:'https://vapable.com/product/blue-raspberry-flavor-west-concentrate-copy/?attribute_pa_bottle_size_filter=10ml', p100:{price:12.49, multi:11.49}, vap:{pid:311103, vid:311105, vid100:311106, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
   {id:'lemon', name:'Lemonade (Natural) FW', shop:'Vapable', size:10, price:1.89, col:'#E8D44D', warn:3, url:'https://vapable.com/product/lemonade-flavor-west-concentrate/', p100:{price:12.99, multi:11.95}, vap:{pid:18706, vid:18708, vid100:18707, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
   {id:'rainbow', name:'Rainbow Candy FW', shop:'Vapable', size:10, price:1.69, multi:1.55, col:'#C94BD1', warn:3, url:'https://vapable.com/product/rainbow-candy-flavor-west-concentrate/', p100:{price:12.49, multi:11.49}, vap:{pid:18714, vid:18716, vid100:18715, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
+  {id:'banana', name:'Banana Capella', shop:'Vapable', size:10, price:1.89, col:'#E9CF4A', warn:3, url:'https://vapable.com/?s=banana+capella&post_type=product'},
+  {id:'bcurrant', name:'Blackcurrant Capella Silverline', shop:'Vapable', size:10, price:1.49, col:'#4B2350', warn:3, url:'https://vapable.com/?s=blackcurrant+silverline&post_type=product'},
+  {id:'orange', name:'Orange Mandarin TPA', shop:'Vapable', size:10, price:1.27, col:'#F28A2E', warn:3, url:'https://vapable.com/?s=orange+mandarin&post_type=product'},
+  {id:'pinklem', name:'Pink Lemonade Crystal', shop:'Vapable', size:100, price:5.99, col:'#F49AC1', warn:10, note:'Crystal Flavour Labs, 100ml bottle', url:'https://vapable.com/?s=pink+lemonade+crystal&post_type=product'},
   {id:'pg', name:'PG base', shop:'Vapable', size:1000, price:9.49, col:'#9FB0BD', warn:50, url:'https://vapable.com/product/propylene-glycol-1-litre/?attribute_bottle-size=1000ml', vap:{pid:14929, vid:431030, attr:{'attribute_bottle-size':'1 Litre'}}},
   {id:'vg', name:'VG base', shop:'Vapable', size:1000, price:6.99, col:'#CBD6DF', warn:50, url:'https://vapable.com/product/vegetable-glycerine-1-litre/', vap:{pid:14925, vid:431057, attr:{'attribute_bottle-size':'1 Litre'}}},
   {id:'nic', name:'Nic Nic 20mg (50 PG / 50 VG)', shop:'Vape and Go', size:10, price:0.99, packs:[[1,0.99]], col:'#D9913A', warn:50, note:'Nic Nic 20mg 50VG salt booster, not the Ice one', url:'https://www.vapeandgo.co.uk/product/nic-20mg-50vg-10ml-nicotine-salt-booster/'},
@@ -590,6 +594,7 @@ var AC_ITEMS = {
   brasp:  {pid:103039, v10:103040, url:'product/buttblue-raspberry/'},
   lemon:  {pid:102997, v10:102998, url:'product/lemonade/'},
   rainbow:{pid:109395, v10:109396, price:0.99, url:'product/flavor-west-rainbow-candy/'},
+  banana: {pid:2083, vid:2085, price:1.99, attr:{'attribute_bottle-size':'10ml'}, url:'product/capella-banana-flavour-concentrate/'},
   sweet:  {pid:120391, v10:120392, v100:120394, url:'product/tfa-super-sweetener-concentrate-flavouring/', note:'TFA Super Sweetener'},
   pg:     {pid:1884, vid:3817, size:500, price:8.28, attr:{'attribute_bottle-size':'500ml', 'attribute_pg-or-vg':'Propylene Glycol (PG)'}, url:'product/mono-propylene-glycol-vegetable-glycerine/'},
   vg:     {pid:1884, vid:3818, size:500, price:8.28, attr:{'attribute_bottle-size':'500ml', 'attribute_pg-or-vg':'Vegetable Glycerin (VG)'}, url:'product/mono-propylene-glycol-vegetable-glycerine/'}
