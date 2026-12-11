@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mix Bench</title>
-<meta name="mb-version" content="2026-12-11-2">
+<meta name="mb-version" content="2026-12-11-3">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -497,12 +497,16 @@ details.setcard[open] > summary.sethead::after{transform:rotate(-135deg);margin-
 .reopen{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--soft)}
 .reopen .btn{width:auto}
 
+.oilist{max-height:52vh;overflow-y:auto;margin:4px 0 8px;border-top:1px solid var(--line)}
+.oirow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.oirow .field{width:78px;padding:6px 8px;text-align:right;margin:0}
+
 </style></head><body>
 <div class="app"><aside id="side"></aside><main><div id="main"></div></main></div>
 <script>
 (function(){
 'use strict';
-var APP_VERSION = "2026-12-11-2";
+var APP_VERSION = "2026-12-11-3";
 var SETTINGS = { finalNic:10, shotNic:20, vg:50, pg:50 };
 var SHOPS = ['Vapable','Vape and Go'];
 var COURIERS = {
@@ -1356,6 +1360,28 @@ document.addEventListener('click', function(e){
   save(); render(); toast((b.name || (recById[b.recipe] || {}).name || 'Batch') + ' is back in In use on Plan.');
 });
 
+
+/* ---------- shared: change what's in an order (when the shop's receipt differs from what was recorded) ---------- */
+function openOrderItems(id){
+  var o = state.orders.filter(function(x){ return x.id === id; })[0]; if (!o) return;
+  var items = o.items || {}, box;
+  var rows = ING.map(function(i){ var v = +items[i.id] || 0;
+    return '<div class="oirow"><label for="oi-' + i.id + '">' + esc(i.name) + ' <span class="muted small">(' + (isNicId(i.id) ? '10ml shots' : sizeLabelAt(i.id, i.size) + ' bottles') + ')</span></label><span class="row" style="gap:6px"><input id="oi-' + i.id + '" class="field num" type="number" min="0" step="1" inputmode="decimal" data-oi="' + i.id + '" value="' + (v ? mlShort(v) : '') + '" placeholder="0"><span class="small muted">ml</span></span></div>';
+  }).join('');
+  var body = '<p class="muted small" style="margin-top:0">Type the ml of each item in this order (2 × 10ml = 20). Leave it empty for anything not in it.' + (orderInStock(o) ? ' This order is already in your stock, so Stock changes to match.' : ' Nothing is added to stock until you press Delivered.') + '</p>' +
+    '<div class="oilist">' + rows + '</div><label class="f" for="oi-paid">What you paid (£), after points and postage</label><input id="oi-paid" class="field num" type="number" min="0" step="0.01" inputmode="decimal" value="' + (+o.paid > 0 ? (+o.paid).toFixed(2) : '') + '" placeholder="optional">';
+  var opts = {title:'What’s in this order', body:body, confirm:'Save', onConfirm:function(){
+    var x = state.orders.filter(function(y){ return y.id === id; })[0] || o, ni = {}, nq = {}, ns = {};
+    Array.prototype.forEach.call(box.querySelectorAll('[data-oi]'), function(inp){ var k = inp.getAttribute('data-oi'), v = Math.round((+inp.value || 0) * 100) / 100; if (!(v > 0)) return;
+      ni[k] = v; var sz = (x.sz && x.sz[k]) || (ingById[k].p100 && v >= 100 && v % 100 === 0 ? 100 : ingById[k].size); ns[k] = sz; nq[k] = Math.max(1, Math.round(v / sz)); });
+    if (!Object.keys(ni).length) { toast('Type at least one amount.'); return false; }
+    x.items = ni; if (x.qty || x.sz) { x.qty = nq; x.sz = ns; }
+    var paid = Math.round((+box.querySelector('#oi-paid').value || 0) * 100) / 100; if (paid > 0) x.paid = paid; else delete x.paid;
+    save(); render(); toast('Order updated.');
+  }};
+  box = (typeof modal === 'function') ? modal(opts) : sheet(opts);
+}
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-orderitems]'); if (!t) return; e.preventDefault(); e.stopPropagation(); openOrderItems(t.getAttribute('data-orderitems')); });
 /* ---------- shared: Money, what it all costs and what you save ----------
    Orders count at what you paid: the amount you type, or the total Order now saved, or an estimate from today's prices.
    Liquid costs come from each batch's amounts at today's prices. How much you vape comes from your batches. */
@@ -2875,7 +2901,7 @@ function ordersShopHtml(){
   return '<div class="card"><h2>Current orders</h2>' + (cur.length ? '<ul class="list">' + cur.map(function(o){
     return '<li class="ordcard"><div class="row between" style="align-items:flex-start;gap:12px"><div style="min-width:0"><div class="row" style="gap:8px"><b>' + esc(orderSupplier(o)) + '</b><span class="pill ordered">' + esc(stepName(o)) + '</span></div><div class="small muted">Ordered ' + esc(when(o.t)) + (o.ref ? ' \u00b7 <b style="color:var(--ink)">Order no. ' + esc(o.ref) + '</b>' : '') + '</div>' +
       '<div class="small" style="margin-top:4px">' + esc(orderQtyText(o)) + '</div>' + (o.total ? '<div class="small num" style="font-weight:600">Total ' + gbp(o.total) + '</div>' : '') +
-      '<div class="row" style="gap:14px"><button class="linkbtn" data-act="refedit" data-id="' + o.id + '">' + (o.ref ? 'Edit order number' : 'Add order number') + '</button><button class="linkbtn" style="color:var(--out)" data-act="ordcancel" data-id="' + o.id + '">Cancel this order</button></div></div>' +
+      '<div class="row" style="gap:14px"><button class="linkbtn" data-act="refedit" data-id="' + o.id + '">' + (o.ref ? 'Edit order number' : 'Add order number') + '</button><button class="linkbtn" data-orderitems="' + o.id + '">Edit items</button><button class="linkbtn" style="color:var(--out)" data-act="ordcancel" data-id="' + o.id + '">Cancel this order</button></div></div>' +
       '<button class="btn sel" data-act="delivered" data-id="' + o.id + '">Delivered</button></div></li>';
   }).join('') + '</ul>' : '<div class="empty">No orders on the way.</div>') + '</div>' +
   (prev.length ? '<div class="card"><h2>Previous orders</h2>' + prev.map(function(o){ var key = 'po:' + o.id;
@@ -2927,7 +2953,7 @@ function orderCard(o){
     '<div class="stepbar">' + STEPS.map(function(st, j){ return '<button class="' + (j <= i ? 'on' : '') + '" data-act="ostep" data-v="' + o.id + ':' + st[0] + '">' + st[1] + '</button>'; }).join('') + '</div>' +
     '<div class="row small" style="margin-top:6px;gap:14px">' + (tr.number ? '<span><b>' + esc(c ? c.name : 'Courier') + '</b> <span class="num">' + esc(tr.number) + '</span></span>' : '') +
     (tr.number && c && trackUrl(tr) ? '<a href="' + esc(trackUrl(tr)) + '" target="_blank" rel="noopener">Track on ' + esc(c.name) + '</a>' : '') +
-    '<button class="linkbtn" data-act="trackedit" data-id="' + o.id + '">' + (tr.number ? 'Edit tracking' : 'Add tracking') + '</button><button class="linkbtn" data-act="refedit" data-id="' + o.id + '">' + (o.ref ? 'Edit order number' : 'Add order number') + '</button></div></li>';
+    '<button class="linkbtn" data-act="trackedit" data-id="' + o.id + '">' + (tr.number ? 'Edit tracking' : 'Add tracking') + '</button><button class="linkbtn" data-act="refedit" data-id="' + o.id + '">' + (o.ref ? 'Edit order number' : 'Add order number') + '</button><button class="linkbtn" data-orderitems="' + o.id + '">Edit items</button></div></li>';
 }
 function viewLog(){
   var items = [];
