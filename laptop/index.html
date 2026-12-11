@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mix Bench</title>
-<meta name="mb-version" content="2026-12-11-3">
+<meta name="mb-version" content="2026-12-11-4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -506,7 +506,7 @@ details.setcard[open] > summary.sethead::after{transform:rotate(-135deg);margin-
 <script>
 (function(){
 'use strict';
-var APP_VERSION = "2026-12-11-3";
+var APP_VERSION = "2026-12-11-4";
 var SETTINGS = { finalNic:10, shotNic:20, vg:50, pg:50 };
 var SHOPS = ['Vapable','Vape and Go'];
 var COURIERS = {
@@ -1940,7 +1940,8 @@ function shopList(){
     /* what's already on order counts towards what you need; suggest only the rest */
     var sugg = shortLeft > 0 ? Math.ceil(shortLeft / size - 1e-9) : (lowLeft ? Math.max(1, Math.ceil((ingById[id].warn - Math.max(0, st.left[id]) - ooMl) / size - 1e-9)) : 0);
     var typed = Object.prototype.hasOwnProperty.call(cart, id);
-    if (!short && !low && !typed && !oo) return;
+    /* only what you still need to buy: anything your orders already cover stays off the list until you add it yourself */
+    if (!typed && !(sugg > 0)) return;
     var n = typed ? Math.max(0, Math.round(+cart[id] || 0)) : sugg;
     var oos = isOos(id), pb = multiPack(id) && n > 0 ? packBuy(id, n * size) : null;
     rows.push({ing:r.ing, id:id, size:size, need:r.need, have:r.have, short:short, low:low, out:s === 'out', sugg:sugg, n:n, buy:pb ? pb.shots : n, pb:pb, typed:typed, onOrder:oo, onOrderText:oo ? onOrderText(id) : '', oos:oos, unit:unitOf(id), cost:oos ? 0 : lineCost(id, n), tip:oos ? '' : packTip(id, n)});
