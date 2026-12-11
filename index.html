@@ -567,9 +567,9 @@ var ING = [
   {id:'lemon', name:'Lemonade (Natural) FW', shop:'Vapable', size:10, price:1.89, col:'#E8D44D', warn:3, url:'https://vapable.com/product/lemonade-flavor-west-concentrate/', p100:{price:12.99, multi:11.95}, vap:{pid:18706, vid:18708, vid100:18707, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
   {id:'rainbow', name:'Rainbow Candy FW', shop:'Vapable', size:10, price:1.69, multi:1.55, col:'#C94BD1', warn:3, url:'https://vapable.com/product/rainbow-candy-flavor-west-concentrate/', p100:{price:12.49, multi:11.49}, vap:{pid:18714, vid:18716, vid100:18715, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
   {id:'banana', name:'Banana Capella', shop:'Vapable', size:10, price:1.89, col:'#E9CF4A', warn:3, url:'https://vapable.com/?s=banana+capella&post_type=product'},
-  {id:'bcurrant', name:'Blackcurrant Capella Silverline', shop:'Vapable', size:10, price:1.49, col:'#4B2350', warn:3, url:'https://vapable.com/?s=blackcurrant+silverline&post_type=product'},
-  {id:'orange', name:'Orange Mandarin TPA', shop:'Vapable', size:10, price:1.27, col:'#F28A2E', warn:3, url:'https://vapable.com/?s=orange+mandarin&post_type=product'},
-  {id:'pinklem', name:'Pink Lemonade Crystal', shop:'Vapable', size:100, price:5.99, col:'#F49AC1', warn:10, note:'Crystal Flavour Labs, 100ml bottle', url:'https://vapable.com/?s=pink+lemonade+crystal&post_type=product'},
+  {id:'bcurrant', name:'Blackcurrant Capella Silverline', shop:'Vapable', size:10, price:1.49, col:'#4B2350', warn:3, url:'https://vapable.com/product/blackcurrant-capella-silverline-flavour-concentrate/', p100:{price:7.69}, vap:{pid:208778, vid:208779, vid100:208780, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
+  {id:'orange', name:'Orange Mandarin TPA', shop:'Vapable', size:10, price:1.27, col:'#F28A2E', warn:3, url:'https://vapable.com/product/orange-mandarin-perfumers-apprentice-flavour-concentrate/', p100:{price:8.99}, vap:{pid:41999, vid:42001, vid100:42000, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
+  {id:'pinklem', name:'Pink Lemonade Crystal', shop:'Vapable', size:100, price:5.99, col:'#F49AC1', warn:10, note:'Crystal Flavour Labs, 100ml bottle', url:'https://vapable.com/product/pink-lemonade-crystal-flavour-labs-concentrate/', vap:{pid:401391, vid:401396, attr:{attribute_pa_bottle_size_filter:'100ml'}}},
   {id:'pg', name:'PG base', shop:'Vapable', size:1000, price:9.49, col:'#9FB0BD', warn:50, url:'https://vapable.com/product/propylene-glycol-1-litre/?attribute_bottle-size=1000ml', vap:{pid:14929, vid:431030, attr:{'attribute_bottle-size':'1 Litre'}}},
   {id:'vg', name:'VG base', shop:'Vapable', size:1000, price:6.99, col:'#CBD6DF', warn:50, url:'https://vapable.com/product/vegetable-glycerine-1-litre/', vap:{pid:14925, vid:431057, attr:{'attribute_bottle-size':'1 Litre'}}},
   {id:'nic', name:'Nic Nic 20mg (50 PG / 50 VG)', shop:'Vape and Go', size:10, price:0.99, packs:[[1,0.99]], col:'#D9913A', warn:50, note:'Nic Nic 20mg 50VG salt booster, not the Ice one', url:'https://www.vapeandgo.co.uk/product/nic-20mg-50vg-10ml-nicotine-salt-booster/'},
@@ -684,7 +684,7 @@ function migrate(s){
   if (s.ship && typeof s.ship === 'object') b.ship = s.ship;
   if (s.zero && typeof s.zero === 'object') b.zero = s.zero;
   if (s.ticks && typeof s.ticks === 'object') b.ticks = s.ticks;
-  ['mgs','recipeEdits','fbSeen','syncTimes','cart','cartIds','oos','pricesUpdated','steeps','sizes','learnSeen','flavTune','discount','ready','acPricesUpdated'].forEach(function(k){ if (s[k] && typeof s[k] === 'object') b[k] = s[k]; });
+  ['mgs','recipeEdits','fbSeen','syncTimes','cart','cartIds','oos','pricesUpdated','steeps','sizes','learnSeen','flavTune','discount','ready','acPricesUpdated','priceCheck'].forEach(function(k){ if (s[k] && typeof s[k] === 'object') b[k] = s[k]; });
   if (s.usage && +s.usage.ml > 0 && +s.usage.days > 0) b.usage = {ml:+s.usage.ml, days:+s.usage.days};
   if (+s.batchSteep >= 0 && +s.batchSteep <= 30) b.batchSteep = +s.batchSteep;
   if (+s.flavBoost === 1 || +s.flavBoost === 1.25 || +s.flavBoost === 1.5) b.flavBoost = +s.flavBoost;
@@ -2926,7 +2926,7 @@ function vial(rec){
 function shortName(id){ return {nic:'Nic shot', nicvg:'Nic shot (VG)', pg:'PG', vg:'VG', sweet:'Sweetener'}[id] || ingById[id].name; }
 
 /* the version, so you can tell at a glance whether this copy is the newest (set by tools/set_version.py) */
-var APP_VERSION_PHONE = '2026-12-11-5';
+var APP_VERSION_PHONE = '2026-12-11-6';
 function appVersionText(){ var m = APP_VERSION_PHONE.match(/^(\d{4})-(\d\d)-(\d\d)-(\d+)$/); return m ? 'Version ' + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + ' (' + m[4] + ')' : ''; }
 /* ---------- tabs ---------- */
 var ICONS = {

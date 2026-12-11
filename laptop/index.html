@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mix Bench</title>
-<meta name="mb-version" content="2026-12-11-5">
+<meta name="mb-version" content="2026-12-11-6">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -501,12 +501,20 @@ details.setcard[open] > summary.sethead::after{transform:rotate(-135deg);margin-
 .oirow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .oirow .field{width:78px;padding:6px 8px;text-align:right;margin:0}
 
+/* one Prices list */
+.ptable td{padding:7px 10px}
+.ptable tr.pshop td{background:var(--soft);padding-top:10px}
+.pres{font-size:13px;white-space:nowrap}
+.pres.same{color:var(--muted)}
+.pres.new{color:var(--sel);font-weight:700}
+.pres.warn{color:var(--out);font-weight:600}
+
 </style></head><body>
 <div class="app"><aside id="side"></aside><main><div id="main"></div></main></div>
 <script>
 (function(){
 'use strict';
-var APP_VERSION = "2026-12-11-5";
+var APP_VERSION = "2026-12-11-6";
 var SETTINGS = { finalNic:10, shotNic:20, vg:50, pg:50 };
 var SHOPS = ['Vapable','Vape and Go'];
 var COURIERS = {
@@ -557,9 +565,9 @@ var ING = [
   {id:'lemon', name:'Lemonade (Natural) FW', shop:'Vapable', size:10, price:1.89, col:'#E8D44D', warn:3, url:'https://vapable.com/product/lemonade-flavor-west-concentrate/', p100:{price:12.99, multi:11.95}, vap:{pid:18706, vid:18708, vid100:18707, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
   {id:'rainbow', name:'Rainbow Candy FW', shop:'Vapable', size:10, price:1.69, multi:1.55, col:'#C94BD1', warn:3, url:'https://vapable.com/product/rainbow-candy-flavor-west-concentrate/', p100:{price:12.49, multi:11.49}, vap:{pid:18714, vid:18716, vid100:18715, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
   {id:'banana', name:'Banana Capella', shop:'Vapable', size:10, price:1.89, col:'#E9CF4A', warn:3, url:'https://vapable.com/?s=banana+capella&post_type=product'},
-  {id:'bcurrant', name:'Blackcurrant Capella Silverline', shop:'Vapable', size:10, price:1.49, col:'#4B2350', warn:3, url:'https://vapable.com/?s=blackcurrant+silverline&post_type=product'},
-  {id:'orange', name:'Orange Mandarin TPA', shop:'Vapable', size:10, price:1.27, col:'#F28A2E', warn:3, url:'https://vapable.com/?s=orange+mandarin&post_type=product'},
-  {id:'pinklem', name:'Pink Lemonade Crystal', shop:'Vapable', size:100, price:5.99, col:'#F49AC1', warn:10, note:'Crystal Flavour Labs, 100ml bottle', url:'https://vapable.com/?s=pink+lemonade+crystal&post_type=product'},
+  {id:'bcurrant', name:'Blackcurrant Capella Silverline', shop:'Vapable', size:10, price:1.49, col:'#4B2350', warn:3, url:'https://vapable.com/product/blackcurrant-capella-silverline-flavour-concentrate/', p100:{price:7.69}, vap:{pid:208778, vid:208779, vid100:208780, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
+  {id:'orange', name:'Orange Mandarin TPA', shop:'Vapable', size:10, price:1.27, col:'#F28A2E', warn:3, url:'https://vapable.com/product/orange-mandarin-perfumers-apprentice-flavour-concentrate/', p100:{price:8.99}, vap:{pid:41999, vid:42001, vid100:42000, attr:{attribute_pa_bottle_size_filter:'10ml'}}},
+  {id:'pinklem', name:'Pink Lemonade Crystal', shop:'Vapable', size:100, price:5.99, col:'#F49AC1', warn:10, note:'Crystal Flavour Labs, 100ml bottle', url:'https://vapable.com/product/pink-lemonade-crystal-flavour-labs-concentrate/', vap:{pid:401391, vid:401396, attr:{attribute_pa_bottle_size_filter:'100ml'}}},
   {id:'pg', name:'PG base', shop:'Vapable', size:1000, price:9.49, col:'#9FB0BD', warn:50, url:'https://vapable.com/product/propylene-glycol-1-litre/?attribute_bottle-size=1000ml', vap:{pid:14929, vid:431030, attr:{'attribute_bottle-size':'1 Litre'}}},
   {id:'vg', name:'VG base', shop:'Vapable', size:1000, price:6.99, col:'#CBD6DF', warn:50, url:'https://vapable.com/product/vegetable-glycerine-1-litre/', vap:{pid:14925, vid:431057, attr:{'attribute_bottle-size':'1 Litre'}}},
   {id:'nic', name:'Nic Nic 20mg (50 PG / 50 VG)', shop:'Vape and Go', size:10, price:0.99, packs:[[1,0.99]], col:'#D9913A', warn:50, note:'Nic Nic 20mg 50VG salt booster, not the Ice one', url:'https://www.vapeandgo.co.uk/product/nic-20mg-50vg-10ml-nicotine-salt-booster/'},
@@ -674,7 +682,7 @@ function migrate(s){
   if (s.ship && typeof s.ship === 'object') b.ship = s.ship;
   if (s.zero && typeof s.zero === 'object') b.zero = s.zero;
   if (s.ticks && typeof s.ticks === 'object') b.ticks = s.ticks;
-  ['mgs','recipeEdits','fbSeen','syncTimes','cart','cartIds','oos','pricesUpdated','steeps','sizes','learnSeen','flavTune','discount','ready','acPricesUpdated'].forEach(function(k){ if (s[k] && typeof s[k] === 'object') b[k] = s[k]; });
+  ['mgs','recipeEdits','fbSeen','syncTimes','cart','cartIds','oos','pricesUpdated','steeps','sizes','learnSeen','flavTune','discount','ready','acPricesUpdated','priceCheck'].forEach(function(k){ if (s[k] && typeof s[k] === 'object') b[k] = s[k]; });
   if (s.usage && +s.usage.ml > 0 && +s.usage.days > 0) b.usage = {ml:+s.usage.ml, days:+s.usage.days};
   if (+s.batchSteep >= 0 && +s.batchSteep <= 30) b.batchSteep = +s.batchSteep;
   if (+s.flavBoost === 1 || +s.flavBoost === 1.25 || +s.flavBoost === 1.5) b.flavBoost = +s.flavBoost;
@@ -2994,9 +3002,8 @@ function dataHtml(){
   var ids = ING.filter(function(i){ return i.shop === 'Vapable'; }).map(function(i){ var own = !!((state.cartIds || {})[i.id] && +state.cartIds[i.id].pid > 0);
     return '<tr><td><b>' + esc(i.name) + '</b></td><td class="num small">' + esc(idsText(i.id)) + (own ? ' <span class="pill">yours</span>' : '') + '</td><td class="r"><button class="linkbtn" data-act="idedit" data-id="' + i.id + '">Change</button></td></tr>'; }).join('');
   return '<div class="sect"><h2 class="sect-h">Prices, delivery and data</h2><p class="muted small" style="margin:0 0 14px">Your data lives in <b>data.json</b> in the Mix Bench folder, so clearing the browser never loses it.</p></div><div class="cols data-cols"><div>' +
-    '<div class="card" style="padding:6px 8px"><div class="row between wrapflex" style="padding:10px 10px 4px;gap:10px"><div><b>The Alchemist\u2019s Cupboard prices</b><div class="small muted">' + esc(acUpdatedText()) + '</div></div><button class="btn sel" data-act="acprices"' + (acRun.busy ? ' disabled' : '') + '>' + (acRun.busy ? 'Updating\u2026' : 'Update prices') + '</button></div>' + acChangesHtml() + '</div>' +
-    '<div class="card" style="padding:6px 8px"><div class="row between wrapflex" style="padding:10px 10px 4px;gap:10px"><div><b>Vapable prices</b><div class="small muted" data-pricesat>' + esc(pricesUpdatedText()) + '</div></div><button class="btn sel" data-act="updateprices"' + (priceRun.busy ? ' disabled' : '') + '>' + (priceRun.busy ? 'Updating\u2026' : 'Update prices') + '</button></div>' + priceChangesHtml() +
-    '<details data-box="shop:prices"' + ((ui.prevOpen || {})['shop:prices'] ? ' open' : '') + '><summary class="dsum">Every item’s price</summary><p class="muted small" style="padding:0 10px">Bottle sizes are fixed: PG 1 litre, VG 1 litre, flavours 10ml or 100ml, everything else 10ml. Update prices if a shop changes them. “3+” is the price each when buying 3 or more. You can also change a price on the list above.</p><table><thead><tr><th>Item</th><th class="r">Size (ml)</th><th class="r">Price (£)</th><th class="r">3+ (£)</th>' + (anyBig ? '<th class="r">Big (ml)</th><th class="r">Big (£)</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></details></div>' +
+    '<div class="card" style="padding:6px 8px"><div class="row between wrapflex" style="padding:10px 10px 4px;gap:10px"><div><b>Prices</b><div class="small muted">' + esc(priceCheckText()) + '</div></div><button class="btn sel" data-act="updateprices"' + (priceRun.busy ? ' disabled' : '') + '>' + (priceRun.busy ? 'Checking\u2026' : 'Update prices') + '</button></div>' + allPricesHtml() +
+    '<details data-box="shop:prices"' + ((ui.prevOpen || {})['shop:prices'] ? ' open' : '') + '><summary class="dsum">Change a price by hand</summary><p class="muted small" style="padding:0 10px">Bottle sizes are fixed: PG 1 litre, VG 1 litre, flavours 10ml or 100ml, everything else 10ml. Update prices if a shop changes them. “3+” is the price each when buying 3 or more. You can also change a price on the list above.</p><table><thead><tr><th>Item</th><th class="r">Size (ml)</th><th class="r">Price (£)</th><th class="r">3+ (£)</th>' + (anyBig ? '<th class="r">Big (ml)</th><th class="r">Big (£)</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></details></div>' +
     '<div class="card" style="padding:6px 8px"><details data-box="shop:ids"' + ((ui.prevOpen || {})['shop:ids'] ? ' open' : '') + '><summary class="dsum">Vapable product IDs (for the basket)</summary><p class="muted small" style="padding:0 10px">Read from the product links saved in the app. To change one, paste a product page link (Mix Bench reads the IDs from the page) or an add-to-cart link, or type them.</p><table><tbody>' + ids + '</tbody></table></details></div>' +
     '<div class="card" style="padding:6px 8px"><h2 style="padding:10px 10px 0">Delivery</h2><table><thead><tr><th>Shop</th><th class="r">Free over (£)</th><th class="r">Postage (£)</th></tr></thead><tbody>' + ship + '</tbody></table></div></div><div>' +
     syncCardHtml() +
@@ -3124,32 +3131,62 @@ function applyPrices(res){
   state.pricesUpdated = {t:Date.now(), changes:changes, failed:failed};
   return changes;
 }
+/* ---------- Prices: every item in one list. Update prices checks both shops and says, per bottle, "No change" or "Now £…" ---------- */
+function priceKeys(){ var out = []; ING.forEach(function(i){ (packsOf(i.id) || !i.p100 ? [i.size] : [i.size, 100]).forEach(function(sz){ out.push({id:i.id, key:keyFor(i.id, sz), size:sz}); }); }); return out; }
+function priceCheckText(){ var c = state.priceCheck; return c && c.t ? 'Last checked ' + when(c.t) + '.' : 'Press Update prices to check today’s prices at both shops.'; }
+function allPricesHtml(){
+  var res = (state.priceCheck || {}).res || {}, rows = '';
+  SHOPS.forEach(function(shop){
+    var ks = priceKeys().filter(function(k){ return ingById[k.id].shop === shop; }); if (!ks.length) return;
+    rows += '<tr class="pshop"><td colspan="3"><b>' + esc(shop) + '</b>' + (shop === 'Vape and Go' ? ' <span class="small muted">(not checked automatically: change it by hand below)</span>' : '') + '</td></tr>';
+    ks.forEach(function(k){
+      var i = ingById[k.id], p = state.prices[k.key] || {}, r = res[k.key], cls = r ? r.k : '';
+      rows += '<tr><td>' + esc(i.name) + ' <span class="muted small">' + (isNicId(k.id) ? '10ml shot' : sizeLabelAt(k.id, k.size)) + '</span></td><td class="r num"><b>' + gbp(priceOfKey(k.key)) + '</b>' + (+p.was > priceOfKey(k.key) + 0.004 ? ' <s class="muted small">' + gbp(+p.was) + '</s>' : '') + '</td>' +
+        '<td class="pres ' + cls + '">' + (r ? esc(r.t) : (isOosKey(k.key) ? 'Out of stock' : '')) + '</td></tr>';
+    });
+  });
+  return '<table class="ptable"><thead><tr><th>Item</th><th class="r">Price</th><th>Last check</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+function vapPriceItems(){ return ING.filter(function(i){ return i.shop === 'Vapable'; }).map(function(i){ var c = (state.cartIds || {})[i.id], d = i.vap || {}; c = (c && +c.pid > 0) ? c : d; var o = {id:i.id, pid:c.pid, vid:c.vid, url:(c.url && /\/product\//.test(c.url)) ? c.url : i.url}; if (i.p100) o.sizes = {'10': d.vid, '100': d.vid100}; return o; }); }
+function acPriceItems(){ return ING.filter(function(i){ return i.ac; }).map(function(i){ var s = {}; s[String(i.size)] = i.ac.vid; if (i.p100 && i.ac.vid100) s['100'] = i.ac.vid100; return {id:i.id, sizes:s}; }); }
+function postJson(url, body){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).then(function(r){ if (!r.ok) throw new Error('x'); return r.json(); }); }
+function applyAcPrices(res){
+  var changes = [], failed = [];
+  (res.items || []).forEach(function(x){ var i = ingById[x.id]; if (!i || !i.ac) return;
+    Object.keys(x.sizes || {}).forEach(function(sz){ var r = x.sizes[sz], n = +sz; if (r && r.ok) applySize(keyFor(x.id, n), i.name + ' ' + sizeLabelAt(x.id, n), r, changes); else failed.push(i.name + ' ' + sizeLabelAt(x.id, n)); }); });
+  state.acPricesUpdated = {t:Date.now(), changes:changes, failed:failed};
+  return failed;
+}
 function updatePrices(){
   if (priceRun.busy) return;
-  var items = ING.filter(function(i){ return i.shop === 'Vapable'; }).map(function(i){ var c = (state.cartIds || {})[i.id], d = i.vap || {}; c = (c && +c.pid > 0) ? c : d; var o = {id:i.id, pid:c.pid, vid:c.vid, url:(c.url && /\/product\//.test(c.url)) ? c.url : i.url}; if (i.p100) o.sizes = {'10': d.vid, '100': d.vid100}; return o; });
+  var keys = priceKeys(), before = {};
+  keys.forEach(function(k){ before[k.key] = {price:priceOfKey(k.key), oos:isOosKey(k.key), was:+((state.prices[k.key] || {}).was) || 0}; });
   priceRun.busy = true; render();
-  fetch('/api/vapable/prices', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items:items})}).then(function(r){ if (!r.ok) throw new Error('x'); return r.json(); }).then(function(res){
-    priceRun.busy = false; var ch = applyPrices(res); stockCheck.at = Date.now(); keep();
-    toast(ch.length ? ch.length + ' change' + (ch.length === 1 ? '' : 's') + ' from Vapable. They\u2019re listed under Update prices.' : 'Prices checked. Nothing has changed.');
-  }).catch(function(){ priceRun.busy = false; render(); toast('Couldn\u2019t reach Vapable. Check the internet connection and that the Mix Bench window is open.'); });
-}
-/* Update prices for The Alchemist's Cupboard: the laptop reads their live prices and stock (their site only lets the laptop do this) */
-var acRun = {busy:false};
-function acUpdatedText(){ var u = state.acPricesUpdated; return (u && u.t) ? 'Prices last updated from The Alchemist’s Cupboard ' + when(u.t) + '.' : 'Prices haven’t been updated from The Alchemist’s Cupboard yet.'; }
-function acChangesHtml(){ var u = state.acPricesUpdated; if (!u || !u.t) return ''; var c = u.changes || [], f = u.failed || [];
-  return '<div class="small" style="padding:0 10px 8px">' + (c.length ? '<b>What changed</b><ul style="margin:4px 0 0;padding-left:18px">' + c.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<span class="muted">Nothing changed last time.</span>') + (f.length ? '<p style="color:var(--low);margin:6px 0 0">Couldn’t read: ' + esc(f.join(', ')) + '.</p>' : '') + '</div>'; }
-function acUpdatePrices(){
-  if (acRun.busy) return;
-  var items = ING.filter(function(i){ return i.ac; }).map(function(i){ var s = {}; s[String(i.size)] = i.ac.vid; if (i.p100 && i.ac.vid100) s['100'] = i.ac.vid100; return {id:i.id, sizes:s}; });
-  acRun.busy = true; render();
-  fetch('/api/ac/prices', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items:items})}).then(function(r){ if (!r.ok) throw new Error('x'); return r.json(); }).then(function(res){
-    var changes = [], failed = [];
-    (res.items || []).forEach(function(x){ var i = ingById[x.id]; if (!i || !i.ac) return;
-      Object.keys(x.sizes || {}).forEach(function(sz){ var r = x.sizes[sz], n = +sz; if (r && r.ok) applySize(keyFor(x.id, n), i.name + ' ' + sizeLabelAt(x.id, n), r, changes); else failed.push(i.name + ' ' + sizeLabelAt(x.id, n)); }); });
-    state.acPricesUpdated = {t:Date.now(), changes:changes, failed:failed};
-    acRun.busy = false; keep();
-    toast(changes.length ? changes.length + ' change' + (changes.length === 1 ? '' : 's') + ' from The Alchemist’s Cupboard. They’re listed under its Update prices.' : 'Prices checked. Nothing has changed.');
-  }).catch(function(){ acRun.busy = false; render(); toast('Couldn’t reach The Alchemist’s Cupboard. Close the Mix Bench window and start it again, then try once more.'); });
+  var vapItems = vapPriceItems(), acItems = acPriceItems();
+  Promise.all([
+    vapItems.length ? postJson('/api/vapable/prices', {items:vapItems}).catch(function(){ return null; }) : Promise.resolve({items:[]}),
+    acItems.length ? postJson('/api/ac/prices', {items:acItems}).catch(function(){ return null; }) : Promise.resolve({items:[]})
+  ]).then(function(r){
+    var vap = r[0], ac = r[1], bad = {};
+    if (vap) { applyPrices(vap); stockCheck.at = Date.now(); ((state.pricesUpdated || {}).failed || []).forEach(function(n){ bad[n] = 1; }); }
+    if (ac) applyAcPrices(ac).forEach(function(n){ bad[n] = 1; });
+    var res = {}, changed = 0, checked = 0;
+    keys.forEach(function(k){
+      var i = ingById[k.id], b = before[k.key], shopOk = i.shop === 'Vapable' ? !!vap : (i.shop === AC_SHOP ? !!ac : null);
+      if (shopOk === null) return;
+      var label = i.name + ' ' + sizeLabelAt(k.id, k.size);
+      if (!shopOk || bad[i.name] || bad[label]) { res[k.key] = {k:'warn', t:'Couldn’t check'}; return; }
+      checked++;
+      var now = priceOfKey(k.key), oos = isOosKey(k.key), was = +((state.prices[k.key] || {}).was) || 0, t = [];
+      if (Math.abs(now - b.price) > 0.004) t.push('Now ' + gbp(now) + ' (was ' + gbp(b.price) + ')');
+      if (was > now + 0.004 && Math.abs(was - b.was) > 0.004) t.push('On sale');
+      if (oos !== b.oos) t.push(oos ? 'Out of stock' : 'Back in stock');
+      if (t.length) { changed++; res[k.key] = {k:(oos ? 'warn' : 'new'), t:t.join(' · ')}; } else res[k.key] = {k:'same', t:oos ? 'No change (out of stock)' : 'No change'};
+    });
+    state.priceCheck = {t:Date.now(), res:res};
+    priceRun.busy = false; keep();
+    toast(!vap && !ac ? 'Couldn’t reach either shop. Is the Mix Bench window open?' : (changed ? changed + ' price' + (changed === 1 ? '' : 's') + ' changed. They’re marked in Prices.' : 'Checked ' + checked + ' prices. No changes.'));
+  });
 }
 function orderById(id){ return state.orders.filter(function(x){ return x.id === id; })[0]; }
 function snapListHtml(snap){ return '<ul class="list">' + snapLines(snap).map(function(l){ return '<li><b>' + esc(l.shop) + '</b> <span class="num">' + gbp(l.total) + '</span><div class="small muted">' + esc(l.text) + '</div></li>'; }).join('') + '</ul>'; }
@@ -3185,7 +3222,6 @@ function confirmMade(id){
 }
 function clearMix(){ for (var k in state.mix.picks) state.mix.picks[k] = null; }
 var ACT = {
-  acprices:function(){ acUpdatePrices(); },
   nav:function(t){ ui.view = t.dataset.v; if (ui.view === 'shop') { loadSyncInfo(); setTimeout(function(){ checkVapStock(false); }, 300); } render(); if (ui.view === 'steep') paintTimers(); $('main').scrollTop = 0; },
   selrec:function(t){ ui.rec = t.dataset.id; render(); },
   nicbase:function(t){ if (state.nicBase === t.dataset.v) return; state.nicBase = t.dataset.v; keep(); toast('Recipes now use ' + NIC_NAME[state.nicBase === 'vg' ? 'vg' : '5050'] + ' shots.'); },
