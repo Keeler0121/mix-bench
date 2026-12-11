@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mix Bench</title>
-<meta name="mb-version" content="2026-12-11-4">
+<meta name="mb-version" content="2026-12-11-5">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -506,7 +506,7 @@ details.setcard[open] > summary.sethead::after{transform:rotate(-135deg);margin-
 <script>
 (function(){
 'use strict';
-var APP_VERSION = "2026-12-11-4";
+var APP_VERSION = "2026-12-11-5";
 var SETTINGS = { finalNic:10, shotNic:20, vg:50, pg:50 };
 var SHOPS = ['Vapable','Vape and Go'];
 var COURIERS = {
@@ -674,7 +674,7 @@ function migrate(s){
   if (s.ship && typeof s.ship === 'object') b.ship = s.ship;
   if (s.zero && typeof s.zero === 'object') b.zero = s.zero;
   if (s.ticks && typeof s.ticks === 'object') b.ticks = s.ticks;
-  ['mgs','recipeEdits','fbSeen','syncTimes','cart','cartIds','oos','pricesUpdated','steeps','sizes','learnSeen','flavTune','discount','ready'].forEach(function(k){ if (s[k] && typeof s[k] === 'object') b[k] = s[k]; });
+  ['mgs','recipeEdits','fbSeen','syncTimes','cart','cartIds','oos','pricesUpdated','steeps','sizes','learnSeen','flavTune','discount','ready','acPricesUpdated'].forEach(function(k){ if (s[k] && typeof s[k] === 'object') b[k] = s[k]; });
   if (s.usage && +s.usage.ml > 0 && +s.usage.days > 0) b.usage = {ml:+s.usage.ml, days:+s.usage.days};
   if (+s.batchSteep >= 0 && +s.batchSteep <= 30) b.batchSteep = +s.batchSteep;
   if (+s.flavBoost === 1 || +s.flavBoost === 1.25 || +s.flavBoost === 1.5) b.flavBoost = +s.flavBoost;
@@ -2994,6 +2994,7 @@ function dataHtml(){
   var ids = ING.filter(function(i){ return i.shop === 'Vapable'; }).map(function(i){ var own = !!((state.cartIds || {})[i.id] && +state.cartIds[i.id].pid > 0);
     return '<tr><td><b>' + esc(i.name) + '</b></td><td class="num small">' + esc(idsText(i.id)) + (own ? ' <span class="pill">yours</span>' : '') + '</td><td class="r"><button class="linkbtn" data-act="idedit" data-id="' + i.id + '">Change</button></td></tr>'; }).join('');
   return '<div class="sect"><h2 class="sect-h">Prices, delivery and data</h2><p class="muted small" style="margin:0 0 14px">Your data lives in <b>data.json</b> in the Mix Bench folder, so clearing the browser never loses it.</p></div><div class="cols data-cols"><div>' +
+    '<div class="card" style="padding:6px 8px"><div class="row between wrapflex" style="padding:10px 10px 4px;gap:10px"><div><b>The Alchemist\u2019s Cupboard prices</b><div class="small muted">' + esc(acUpdatedText()) + '</div></div><button class="btn sel" data-act="acprices"' + (acRun.busy ? ' disabled' : '') + '>' + (acRun.busy ? 'Updating\u2026' : 'Update prices') + '</button></div>' + acChangesHtml() + '</div>' +
     '<div class="card" style="padding:6px 8px"><div class="row between wrapflex" style="padding:10px 10px 4px;gap:10px"><div><b>Vapable prices</b><div class="small muted" data-pricesat>' + esc(pricesUpdatedText()) + '</div></div><button class="btn sel" data-act="updateprices"' + (priceRun.busy ? ' disabled' : '') + '>' + (priceRun.busy ? 'Updating\u2026' : 'Update prices') + '</button></div>' + priceChangesHtml() +
     '<details data-box="shop:prices"' + ((ui.prevOpen || {})['shop:prices'] ? ' open' : '') + '><summary class="dsum">Every item’s price</summary><p class="muted small" style="padding:0 10px">Bottle sizes are fixed: PG 1 litre, VG 1 litre, flavours 10ml or 100ml, everything else 10ml. Update prices if a shop changes them. “3+” is the price each when buying 3 or more. You can also change a price on the list above.</p><table><thead><tr><th>Item</th><th class="r">Size (ml)</th><th class="r">Price (£)</th><th class="r">3+ (£)</th>' + (anyBig ? '<th class="r">Big (ml)</th><th class="r">Big (£)</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></details></div>' +
     '<div class="card" style="padding:6px 8px"><details data-box="shop:ids"' + ((ui.prevOpen || {})['shop:ids'] ? ' open' : '') + '><summary class="dsum">Vapable product IDs (for the basket)</summary><p class="muted small" style="padding:0 10px">Read from the product links saved in the app. To change one, paste a product page link (Mix Bench reads the IDs from the page) or an add-to-cart link, or type them.</p><table><tbody>' + ids + '</tbody></table></details></div>' +
@@ -3132,6 +3133,24 @@ function updatePrices(){
     toast(ch.length ? ch.length + ' change' + (ch.length === 1 ? '' : 's') + ' from Vapable. They\u2019re listed under Update prices.' : 'Prices checked. Nothing has changed.');
   }).catch(function(){ priceRun.busy = false; render(); toast('Couldn\u2019t reach Vapable. Check the internet connection and that the Mix Bench window is open.'); });
 }
+/* Update prices for The Alchemist's Cupboard: the laptop reads their live prices and stock (their site only lets the laptop do this) */
+var acRun = {busy:false};
+function acUpdatedText(){ var u = state.acPricesUpdated; return (u && u.t) ? 'Prices last updated from The Alchemist’s Cupboard ' + when(u.t) + '.' : 'Prices haven’t been updated from The Alchemist’s Cupboard yet.'; }
+function acChangesHtml(){ var u = state.acPricesUpdated; if (!u || !u.t) return ''; var c = u.changes || [], f = u.failed || [];
+  return '<div class="small" style="padding:0 10px 8px">' + (c.length ? '<b>What changed</b><ul style="margin:4px 0 0;padding-left:18px">' + c.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<span class="muted">Nothing changed last time.</span>') + (f.length ? '<p style="color:var(--low);margin:6px 0 0">Couldn’t read: ' + esc(f.join(', ')) + '.</p>' : '') + '</div>'; }
+function acUpdatePrices(){
+  if (acRun.busy) return;
+  var items = ING.filter(function(i){ return i.ac; }).map(function(i){ var s = {}; s[String(i.size)] = i.ac.vid; if (i.p100 && i.ac.vid100) s['100'] = i.ac.vid100; return {id:i.id, sizes:s}; });
+  acRun.busy = true; render();
+  fetch('/api/ac/prices', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items:items})}).then(function(r){ if (!r.ok) throw new Error('x'); return r.json(); }).then(function(res){
+    var changes = [], failed = [];
+    (res.items || []).forEach(function(x){ var i = ingById[x.id]; if (!i || !i.ac) return;
+      Object.keys(x.sizes || {}).forEach(function(sz){ var r = x.sizes[sz], n = +sz; if (r && r.ok) applySize(keyFor(x.id, n), i.name + ' ' + sizeLabelAt(x.id, n), r, changes); else failed.push(i.name + ' ' + sizeLabelAt(x.id, n)); }); });
+    state.acPricesUpdated = {t:Date.now(), changes:changes, failed:failed};
+    acRun.busy = false; keep();
+    toast(changes.length ? changes.length + ' change' + (changes.length === 1 ? '' : 's') + ' from The Alchemist’s Cupboard. They’re listed under its Update prices.' : 'Prices checked. Nothing has changed.');
+  }).catch(function(){ acRun.busy = false; render(); toast('Couldn’t reach The Alchemist’s Cupboard. Close the Mix Bench window and start it again, then try once more.'); });
+}
 function orderById(id){ return state.orders.filter(function(x){ return x.id === id; })[0]; }
 function snapListHtml(snap){ return '<ul class="list">' + snapLines(snap).map(function(l){ return '<li><b>' + esc(l.shop) + '</b> <span class="num">' + gbp(l.total) + '</span><div class="small muted">' + esc(l.text) + '</div></li>'; }).join('') + '</ul>'; }
 function orderNumberDialog(snap){
@@ -3166,6 +3185,7 @@ function confirmMade(id){
 }
 function clearMix(){ for (var k in state.mix.picks) state.mix.picks[k] = null; }
 var ACT = {
+  acprices:function(){ acUpdatePrices(); },
   nav:function(t){ ui.view = t.dataset.v; if (ui.view === 'shop') { loadSyncInfo(); setTimeout(function(){ checkVapStock(false); }, 300); } render(); if (ui.view === 'steep') paintTimers(); $('main').scrollTop = 0; },
   selrec:function(t){ ui.rec = t.dataset.id; render(); },
   nicbase:function(t){ if (state.nicBase === t.dataset.v) return; state.nicBase = t.dataset.v; keep(); toast('Recipes now use ' + NIC_NAME[state.nicBase === 'vg' ? 'vg' : '5050'] + ' shots.'); },

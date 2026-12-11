@@ -194,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._json(403, {"error": "forbidden"})
         path = self.path.split("?", 1)[0]
-        if path not in ("/api/data", "/api/sync/push", "/api/sync/config", "/api/vapable/prices", "/api/update/install"):
+        if path not in ("/api/data", "/api/sync/push", "/api/sync/config", "/api/vapable/prices", "/api/ac/prices", "/api/update/install"):
             return self._json(404, {"error": "not found"})
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             return self._json(415, {"error": "json only"})
@@ -205,6 +205,8 @@ class Handler(BaseHTTPRequestHandler):
             obj = json.loads(self.rfile.read(n).decode("utf-8"))
             if path == "/api/update/install":
                 return self._json(200, update_install())
+            if path == "/api/ac/prices":
+                return self._json(200, ac_prices((obj or {}).get("items")))
             if path == "/api/vapable/prices":
                 return self._json(200, vapable_prices((obj or {}).get("items")))
             if path == "/api/sync/config":
@@ -366,6 +368,33 @@ def vapable_prices(items):
     items = [i for i in (items or []) if isinstance(i, dict)][:40]
     with ThreadPoolExecutor(max_workers=4) as pool:
         return {"ok": True, "items": list(pool.map(vapable_price, items))}
+
+
+# ---- The Alchemist's Cupboard: live prices and stock for each bottle size, from their public shop data ----
+AC_API = "https://thealchemistscupboard.co.uk/wp-json/wc/store/v1/products/%d"
+
+
+def ac_price(item):
+    out = {"id": str(item.get("id", ""))[:40], "ok": False, "sizes": {}}
+    for size, vid in (item.get("sizes") or {}).items():
+        try:
+            p = json.loads(_get(AC_API % int(vid)))
+            pr = p.get("prices") or {}
+            unit = 10 ** int(pr.get("currency_minor_unit", 2))
+            price, regular = int(pr.get("price") or 0) / unit, int(pr.get("regular_price") or 0) / unit
+            out["sizes"][str(size)] = {"ok": price > 0, "price": price, "regular": regular,
+                                       "on_sale": regular > price + 0.004, "in_stock": bool(p.get("is_in_stock"))}
+            if price > 0:
+                out["ok"] = True
+        except Exception:
+            out["sizes"][str(size)] = {"ok": False}
+    return out
+
+
+def ac_prices(items):
+    items = [i for i in (items or []) if isinstance(i, dict)][:40]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return {"ok": True, "items": list(pool.map(ac_price, items))}
 
 
 # ---- updates: new versions are published next to the iPhone app; the app asks before installing ----
