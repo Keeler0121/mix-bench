@@ -583,6 +583,37 @@ var KIT = [
   ['Nitrile gloves','https://vapable.com/product/powder-free-nitrile-gloves/'],
   ['100ml amber glass dropper bottles, for batches up to 90ml','https://www.amazon.co.uk/s?k=100ml+amber+glass+dropper+bottle']
 ];
+/* ---------- The Alchemist's Cupboard: where most ingredients come from now that Vapable is closing ----------
+   Product and option IDs read from their shop on 11 Dec 2026, for one-tap basket filling like Vapable's.
+   WS-5 isn't sold there, so it stays on Vapable (while Vapable lasts). */
+var AC_SHOP = 'The Alchemist’s Cupboard', AC_BASE = 'https://thealchemistscupboard.co.uk/', AC_BASKET = AC_BASE + 'basket/';
+var AC_SIZE_ATTR = 'attribute_pa_bottle-size';
+var AC_ITEMS = {
+  straw:  {pid:109413, v10:109414, url:'product/flavor-west-strawberry/'},
+  rasp:   {pid:3282,   v10:3285, v100:3284, url:'product/raspberry-sweet/', note:'TFA Raspberry (Sweet): the nearest match to the Vapable Raspberry'},
+  blue:   {pid:2973,   v10:2975, v100:2977, url:'product/blueberry-wild/'},
+  melon:  {pid:113284, v10:113286, v100:113285, url:'product/tfa-watermelon-concentrate-flavouring/'},
+  sour:   {pid:3048,   v10:3050, v100:3052, url:'product/sour/'},
+  grape:  {pid:2773,   v10:2775, v100:2777, url:'product/grape-juice-flavour/'},
+  black:  {pid:103070, v10:103071, url:'product/blackberry/'},
+  cherry: {pid:102988, v10:102989, url:'product/cherry-berry/'},
+  brasp:  {pid:103039, v10:103040, url:'product/buttblue-raspberry/'},
+  lemon:  {pid:102997, v10:102998, url:'product/lemonade/'},
+  rainbow:{pid:109395, v10:109396, price:0.99, url:'product/flavor-west-rainbow-candy/'},
+  sweet:  {pid:120391, v10:120392, v100:120394, url:'product/tfa-super-sweetener-concentrate-flavouring/', note:'TFA Super Sweetener'},
+  pg:     {pid:1884, vid:3817, size:500, price:8.28, attr:{'attribute_bottle-size':'500ml', 'attribute_pg-or-vg':'Propylene Glycol (PG)'}, url:'product/mono-propylene-glycol-vegetable-glycerine/'},
+  vg:     {pid:1884, vid:3818, size:500, price:8.28, attr:{'attribute_bottle-size':'500ml', 'attribute_pg-or-vg':'Vegetable Glycerin (VG)'}, url:'product/mono-propylene-glycol-vegetable-glycerine/'}
+};
+ING.forEach(function(i){
+  var a = AC_ITEMS[i.id]; if (!a) return;
+  i.shop = AC_SHOP; i.url = AC_BASE + a.url; i.size = a.size || 10; i.price = a.price || 1.65; delete i.multi; delete i.vap; delete i.packs;
+  if (a.note) i.note = a.note; else delete i.note;
+  if (a.v100) i.p100 = {price:11.89}; else delete i.p100;
+  i.ac = a.vid ? {pid:a.pid, vid:a.vid, attr:a.attr} : {pid:a.pid, vid:a.v10, vid100:a.v100, attr:{}};
+});
+if (typeof SHOPS !== 'undefined' && SHOPS.indexOf(AC_SHOP) < 0) SHOPS.splice(0, 0, AC_SHOP);
+/* postage read from their basket on 11 Dec 2026: Tracked 48 £4.25 or Tracked 24 £5.25 on any order size (no free delivery) */
+DELIVERY[AC_SHOP] = {free:1e9, fee:4.25, note:'Royal Mail Tracked 48 \u00a34.25 or Tracked 24 \u00a35.25, whatever the order size. Orders before 2:30pm go out the same day. New customers: code WELCOME10 for 10% off.'};
 var ingById = {}; ING.forEach(function(i){ ingById[i.id]=i; });
 var recById = {}; RECIPES.forEach(function(r){ recById[r.id]=r; });
 var BASE_RECIPES = RECIPES.slice();
@@ -657,6 +688,8 @@ function migrate(s){
   if (s.deleted && typeof s.deleted === 'object') b.deleted = s.deleted;
   if (+s.syncBase > 0) b.syncBase = +s.syncBase;
   b.syncOn = !!s.syncOn;
+  if (!s.acMoved) { Object.keys(AC_ITEMS).forEach(function(id){ [id, id + '@100'].forEach(function(k){ delete b.prices[k]; if (b.oos) delete b.oos[k]; }); if (b.cartIds) delete b.cartIds[id]; }); }
+  b.acMoved = 1;
   repair(b);
   return b;
 }
@@ -932,7 +965,7 @@ function batchDetailCore(b){
 /* ---------- shared: change tracking and two-way merge ---------- */
 var SYNC_COLS = ['orders','batches','adjust','myRecipes'];
 var SYNC_MAPS = ['plan','prices','ship','zero','ticks','mgs','recipeEdits','fbSeen','cart','cartIds','oos','steeps','sizes','learnSeen','flavTune','discount','ready'];
-var SYNC_VALS = ['nicBase','vgr','mix','pricesUpdated','usage','batchSteep','lastsDays','flavBoost','showGrams','voice'];
+var SYNC_VALS = ['nicBase','vgr','mix','pricesUpdated','usage','batchSteep','lastsDays','flavBoost','showGrams','voice','acMoved'];
 function jcopy(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
 function bare(r){ var o = {}; for (var k in r) if (k !== 'u') o[k] = r[k]; return JSON.stringify(o); }
 /* stamp what changed since the last save: edited records get a time, removed records leave a tombstone, settings get a time per key */
@@ -1827,7 +1860,18 @@ function vapIds(id){
   if (ingById[id].p100 && sz === 100) { var a = {}; for (var k in d.attr) a[k] = d.attr[k]; a.attribute_pa_bottle_size_filter = '100ml'; return {pid:d.pid, vid:d.vid100, attr:a}; }
   return d;
 }
+function acLink(id, n){
+  var a = ingById[id].ac; if (!a || !(n > 0)) return '';
+  var big = ingById[id].p100 && sizeOf(id) === 100, vid = big ? a.vid100 : a.vid, attr = {}, k;
+  for (k in (a.attr || {})) attr[k] = a.attr[k];
+  if (!a.attr || !Object.keys(a.attr).length) attr[AC_SIZE_ATTR] = big ? '100ml' : '10ml';
+  /* brackets must be encoded too: their site redirects a link with ( ) in it to the encoded one, which would add the item twice */
+  var enc = function(x){ return encodeURIComponent(x).replace(/[()!'*]/g, function(c){ return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); };
+  var q = 'add-to-cart=' + a.pid + '&variation_id=' + vid; for (k in attr) q += '&' + enc(k) + '=' + enc(attr[k]);
+  return AC_BASE + '?' + q + '&quantity=' + Math.round(n);
+}
 function vapLink(id, n){
+  if (ingById[id].ac) return acLink(id, n);
   var c = vapIds(id); if (!c || !(+c.pid > 0) || !(n > 0)) return '';
   var q = 'add-to-cart=' + (+c.pid) + (+c.vid > 0 ? '&variation_id=' + (+c.vid) : ''), a = c.attr || {};
   for (var k in a) q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(a[k]);
@@ -1911,13 +1955,13 @@ function shopCanOrder(g, desk){ return g.rows.some(function(r){ return r.n > 0 &
 function shopLineText(g){ return 'Items ' + gbp(g.sub) + ' · postage ' + (g.post ? gbp(g.post) : (g.st === 'free' ? 'free' : (g.st === 'unknown' ? 'not known' : gbp(0)))) + (g.disc ? ' · discount −' + gbp(g.disc) : ''); }
 function shopOrderHtml(L, b, desk){
   return L.shops.filter(function(g){ return g.rows.length; }).map(function(g){
-    var vap = g.shop === 'Vapable', can = shopCanOrder(g, desk), nic = vap ? 0 : nicOnList(L), d = discOf(g.shop);
+    var vap = !!AUTO_SHOPS[g.shop], can = shopCanOrder(g, desk), nic = g.shop === 'Vape and Go' ? nicOnList(L) : 0, d = discOf(g.shop), bk = vap ? basketItems(L, g.shop) : null, sid = g.shop.replace(/[^a-z]/gi, '').toLowerCase();
     var h = '<div class="obox"><div class="obox-h"><span>' + esc(g.shop) + ' basket</span><span class="num" data-shoppay="' + esc(g.shop) + '">' + gbp(g.pay) + '</span></div>' +
       '<div class="small muted" data-oline="' + esc(g.shop) + '">' + esc(shopLineText(g)) + '</div>' +
-      '<div class="disc-row"><label class="small" for="disc-' + (vap ? 'v' : 'g') + '">Discount or points (£)</label><input id="disc-' + (vap ? 'v' : 'g') + '" class="field num disc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-disc="' + esc(g.shop) + '" value="' + (d ? d.toFixed(2) : '') + '"></div>' +
+      '<div class="disc-row"><label class="small" for="disc-' + (vap ? 'v' : 'g') + '">Discount or points (£)</label><input id="disc-' + sid + '" class="field num disc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-disc="' + esc(g.shop) + '" value="' + (d ? d.toFixed(2) : '') + '"></div>' +
       '<button class="btn sel' + (desk ? ' block' : '') + '" style="margin-top:10px" ' + (desk ? 'data-act="ordernow" ' : '') + 'data-ordernow="' + esc(g.shop) + '"' + (can ? '' : ' disabled') + '>Order now on ' + esc(g.shop) + '</button>';
-    if (vap) h += '<p class="muted small" style="margin:8px 0 0">Opens Vapable and adds each item in turn, 1.5 seconds apart, then shows the basket. Use your points at checkout.</p>' +
-      '<details data-bstepsbox' + (desk ? (ui.stepsOpen ? ' open' : '') : ' data-box="shop:steps"' + (openBox['shop:steps'] ? ' open' : '')) + '><summary class="small">Or open them one at a time</summary><div data-bsteps>' + basketStepsHtml(b.ok, b.miss, 0) + '</div></details>';
+    if (vap) h += '<p class="muted small" style="margin:8px 0 0">Opens ' + esc(g.shop) + ' and adds each item in turn, 1.5 seconds apart, then shows the basket. Use your points at checkout.</p>' +
+      '<details data-bstepsbox' + (desk ? (ui.stepsOpen ? ' open' : '') : ' data-box="shop:steps"' + (openBox['shop:steps'] ? ' open' : '')) + '><summary class="small">Or open them one at a time</summary><div data-bsteps="' + esc(g.shop) + '">' + basketStepsHtml(bk.ok, bk.miss, 0, g.shop) + '</div></details>';
     else h += '<p class="small" style="margin:8px 0 0" data-vgnote>' + (nic ? 'Opens the Nic Nic page. Set the quantity to <b data-vgqty>' + nic + '</b>, tap Add to basket, then check out with your points.' : 'Nothing from Vape and Go on the list.') + '</p>' +
       '<p class="muted small" style="margin:6px 0 0">Vape and Go has no add-to-basket links like Vapable, so the quantity is set by you. <a href="' + VG_BASKET + '" target="_blank" rel="noopener">Open the Vape and Go basket</a></p>';
     return h + '</div>';
@@ -1942,13 +1986,16 @@ function listShop(L, shop){ return L.shops.filter(function(g){ return g.shop ===
 function sizeLabel(id){ return sizeLabelAt(id, sizeOf(id)); }
 function shopDelText(g){
   if (g.st === 'free') return 'Free delivery (over ' + gbp(g.d.free) + ')';
-  if (g.st === 'fee') return 'Includes ' + gbp(g.post) + ' postage. Add ' + gbp(g.d.free - g.sub) + ' more for free delivery.';
-  if (g.st === 'unknown') return 'Plus postage. Free over ' + gbp(g.d.free) + '.';
+  if (g.st === 'fee') return g.d.free >= 1e8 ? 'Includes ' + gbp(g.post) + ' postage.' : 'Includes ' + gbp(g.post) + ' postage. Add ' + gbp(g.d.free - g.sub) + ' more for free delivery.';
+  if (g.st === 'unknown') return g.d.free >= 1e8 ? 'Plus postage (shown at checkout).' : 'Plus postage. Free over ' + gbp(g.d.free) + '.';
   return '';
 }
 /* the Vapable lines that can go straight into the basket, and the ones that can't (no IDs yet) */
-function basketItems(L){
-  var g = listShop(L, 'Vapable'), ok = [], miss = [];
+/* shops the app can fill a basket on, and where each basket is */
+var AUTO_SHOPS = {'Vapable':{basket:VAP_BASKET, win:'mixbench-vapable'}};
+AUTO_SHOPS[AC_SHOP] = {basket:AC_BASKET, win:'mixbench-ac'};
+function basketItems(L, shop){
+  var g = listShop(L, shop || 'Vapable'), ok = [], miss = [];
   (g ? g.rows : []).forEach(function(r){
     if (!(r.n > 0) || r.oos) return;
     if (r.pb && packLinks(r.id, r.pb)) { packLinks(r.id, r.pb).forEach(function(x){ ok.push(x); }); return; }
@@ -1957,14 +2004,15 @@ function basketItems(L){
 }
 /* one Vapable tab, stepped through each add-to-cart link 1.5 seconds apart, then the basket. You log in and check out yourself. */
 var basketRun = null;
-function fillBasket(items, onStep){
+function fillBasket(items, onStep, shop){
+  var S = AUTO_SHOPS[shop || 'Vapable'];
   if (basketRun) { clearTimeout(basketRun.timer); basketRun = null; }
-  var w = null; try { w = window.open('', 'mixbench-vapable'); } catch (e) {}
+  var w = null; try { w = window.open('', S.win); } catch (e) {}
   if (!w) return false;
   var i = 0; basketRun = {timer:null};
   (function next(){
     if (!basketRun) return;
-    try { w.location.href = i < items.length ? items[i].link : VAP_BASKET; } catch (e) { basketRun = null; if (onStep) onStep('fail'); return; }
+    try { w.location.href = i < items.length ? items[i].link : S.basket; } catch (e) { basketRun = null; if (onStep) onStep('fail'); return; }
     if (i >= items.length) { basketRun = null; if (onStep) onStep('done'); return; }
     if (onStep) onStep(i + 1, items.length);
     i++; basketRun.timer = setTimeout(next, VAP_GAP);
@@ -1981,12 +2029,14 @@ function packLinks(id, pb){
     out.push({id:id, n:pb.packs[k], name:ingById[id].name + (+k === 1 ? ' (single shots)' : ' (' + k + ' pack)'), link:VAP_SHOP + '?' + q + '&quantity=' + pb.packs[k]}); }
   return out;
 }
-function basketStepsHtml(items, miss, nic){
+function basketStepsHtml(items, miss, nic, shop){
+  var S = AUTO_SHOPS[shop || 'Vapable'];
   return '<ol class="bsteps">' + items.map(function(x){ return '<li><a href="' + esc(x.link) + '" target="_blank" rel="noopener" data-bstep>Add ' + x.n + ' × ' + esc(x.name) + '</a></li>'; }).join('') +
-    (items.length ? '<li><a href="' + VAP_BASKET + '" target="_blank" rel="noopener" data-bstep>Open the Vapable basket</a></li>' : '') +
+    (items.length ? '<li><a href="' + S.basket + '" target="_blank" rel="noopener" data-bstep>Open the ' + esc(shop || 'Vapable') + ' basket</a></li>' : '') +
     (nic ? '<li><a href="' + esc(ingById.nic.url) + '" target="_blank" rel="noopener" data-bstep>Open Nic Nic on Vape and Go (' + nic + ' × 10ml)</a></li>' : '') + '</ol>' +
     (miss.length ? '<p class="small" style="color:var(--low);margin:6px 0 0">Not added (no Vapable IDs yet): ' + esc(miss.join(', ')) + '. Set them under Vapable product IDs below.</p>' : '');
 }
+function allBasketSteps(L){ return Object.keys(AUTO_SHOPS).map(function(s){ var b = basketItems(L, s); return b.ok.length || b.miss.length ? '<div class="small" style="font-weight:700;margin-top:6px">' + esc(s) + '</div>' + basketStepsHtml(b.ok, b.miss, 0, s) : ''; }).join('') + (nicOnList(L) ? basketStepsHtml([], [], nicOnList(L), 'Vapable') : ''); }
 function idsText(id){
   var c = (state.cartIds || {})[id], d = ingById[id].vap; c = (c && +c.pid > 0) ? c : d; if (!c) return 'Not set';
   var a = c.attr || {}, o = []; for (var k in a) o.push(a[k]);
@@ -2014,7 +2064,7 @@ function paintShopList(root){
   var tt = q('[data-total]'); if (tt) tt.textContent = gbp(L.total);
   /* only redraw a box when its contents change, so a button in it still gets the click that moved focus off a quantity box */
   var fp = q('[data-freepost]'); if (fp) { var fi = freePostInner(L, listShop(L, 'Vapable')); if (fp.__html !== fi) { fp.innerHTML = fi; fp.__html = fi; } fp.hidden = !fi; }
-  var b = basketItems(L), st = q('[data-bsteps]'); if (st) { var sh = basketStepsHtml(b.ok, b.miss, 0); if (st.__html !== sh) { st.innerHTML = sh; st.__html = sh; } }
+  Object.keys(AUTO_SHOPS).forEach(function(shop){ var st = q('[data-bsteps="' + shop + '"]'); if (!st) return; var b = basketItems(L, shop), sh = basketStepsHtml(b.ok, b.miss, 0, shop); if (st.__html !== sh) { st.innerHTML = sh; st.__html = sh; } });
   return L;
 }
 /* pick 10ml or 100ml for a flavour: what you typed is converted so the same amount of liquid stays on the list */
@@ -2071,17 +2121,18 @@ function snapLines(snap){
 }
 function orderNow(onBlocked, shop){
   var L = shopList(), snap = orderSnapshot(L), b = basketItems(L), nic = nicOnList(L), blocked = false;
-  if (shop) { var one = {}; if (snap.shops[shop]) one[shop] = snap.shops[shop]; snap.shops = one; if (shop !== 'Vapable') b = {ok:[], miss:[]}; if (shop !== 'Vape and Go') nic = 0; }
+  var fillShop = shop && AUTO_SHOPS[shop] ? shop : 'Vapable'; b = basketItems(L, fillShop);
+  if (shop) { var one = {}; if (snap.shops[shop]) one[shop] = snap.shops[shop]; snap.shops = one; if (!AUTO_SHOPS[shop]) b = {ok:[], miss:[]}; if (shop !== 'Vape and Go') nic = 0; }
   if (!Object.keys(snap.shops).length) { toast('Nothing to order yet. Type how many you want first.'); return; }
   /* ordering from the other shop as well, before answering "Ordered?": keep both */
   var prev = getAsk(); if (prev && prev.shops) for (var ps in prev.shops) if (!snap.shops[ps]) snap.shops[ps] = prev.shops[ps];
   setAsk(snap);
   if (b.ok.length) {
     if (!fillBasket(b.ok, function(i, n){
-      if (i === 'done') { toast('Your Vapable basket is ready. Log in and check out there yourself.'); askIfOrdered(); }
-      else if (i === 'fail') toast('The Vapable tab was closed. Use the links under the button instead.');
-      else toast('Adding ' + i + ' of ' + n + ' to the Vapable basket…');
-    })) blocked = true;
+      if (i === 'done') { toast('Your ' + fillShop + ' basket is ready. Log in and check out there yourself.'); askIfOrdered(); }
+      else if (i === 'fail') toast('The ' + fillShop + ' tab was closed. Use the links under the button instead.');
+      else toast('Adding ' + i + ' of ' + n + ' to the ' + fillShop + ' basket…');
+    }, fillShop)) blocked = true;
   }
   if (nic) { var w = null; try { w = window.open(ingById.nic.url, 'mixbench-vapeandgo'); } catch (e) {} if (w) { try { w.opener = null; } catch (e) {} toast('On Vape and Go: set the quantity to ' + nic + ' and tap Add to basket.'); } else blocked = true; }
   if (blocked) { var d = document.querySelector('details[data-bstepsbox]'); if (d) d.open = true; if (onBlocked) onBlocked(); toast('Your browser blocked a new tab. Tap the links under Order now instead.'); }
@@ -2843,7 +2894,7 @@ function vial(rec){
 function shortName(id){ return {nic:'Nic shot', nicvg:'Nic shot (VG)', pg:'PG', vg:'VG', sweet:'Sweetener'}[id] || ingById[id].name; }
 
 /* the version, so you can tell at a glance whether this copy is the newest (set by tools/set_version.py) */
-var APP_VERSION_PHONE = '2026-11-21-1';
+var APP_VERSION_PHONE = '2026-12-11-1';
 function appVersionText(){ var m = APP_VERSION_PHONE.match(/^(\d{4})-(\d\d)-(\d\d)-(\d+)$/); return m ? 'Version ' + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + ' (' + m[4] + ')' : ''; }
 /* ---------- tabs ---------- */
 var ICONS = {
@@ -3357,7 +3408,7 @@ function viewShop(){
   var groups = L.shops.map(function(g){
     if (!g.rows.length) return '';
     var vap = g.shop === 'Vapable', dn = (DELIVERY[g.shop] || {}).note;
-    return '<section class="card"><div class="shop-head"><h3>' + esc(g.shop) + (vap ? '' : ' <span class="small muted" style="font-weight:500">(Nic Nic shots)</span>') + '</h3><span class="num" style="font-weight:700" data-sub="' + esc(g.shop) + '">' + gbp(g.sub) + '</span></div>' +
+    return '<section class="card"><div class="shop-head"><h3>' + esc(g.shop) + (g.shop === 'Vape and Go' ? ' <span class="small muted" style="font-weight:500">(Nic Nic shots)</span>' : '') + '</h3><span class="num" style="font-weight:700" data-sub="' + esc(g.shop) + '">' + gbp(g.sub) + '</span></div>' +
       '<div class="small" style="font-weight:700;margin-bottom:4px;color:' + (g.st === 'free' ? 'var(--ok)' : 'var(--low)') + '" data-del="' + esc(g.shop) + '">' + esc(shopDelText(g)) + '</div>' +
       (dn ? '<div class="small muted" style="margin-bottom:4px">' + esc(dn) + '</div>' : '') +
       '<ul class="list">' + g.rows.map(shopRowHtml).join('') + '</ul>' + (vap ? freePostHtml(L, g) : '') + '</section>';
@@ -3391,7 +3442,7 @@ function showOrderedAsk(a, done){
   var lines = snapLines(a), L = shopList(), b = basketItems(L);
   if (current !== 'shop') { current = 'shop'; render(); }
   var w = sheet({title:'Ordered?', confirm:'Yes', cancel:'Not yet', body:'<ul class="list">' + lines.map(function(l){ return '<li><b>' + esc(l.shop) + '</b> <span class="num">' + gbp(l.total) + '</span><div class="small muted">' + esc(l.text) + '</div></li>'; }).join('') + '</ul>' +
-    '<details><summary>Didn’t all go into the basket? Open them one at a time</summary>' + basketStepsHtml(b.ok, b.miss, nicOnList(L)) + '</details>',
+    '<details><summary>Didn’t all go into the basket? Open them one at a time</summary>' + allBasketSteps(L) + '</details>',
     onConfirm:function(){ done(); setTimeout(function(){ orderNumberSheet(a); }, 0); }});
   w.querySelector('[data-cancel]').addEventListener('click', function(){ setAsk(null); done(); toast('Your list is kept as it is.'); });
 }

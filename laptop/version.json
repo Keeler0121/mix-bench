@@ -1,7 +1,7 @@
 {
-  "version": "2026-11-21-1",
+  "version": "2026-12-11-1",
   "files": {
-    "index.html": "a4a39136b4765fbd1c312e895e752acde92bd4e3f96e37c580241d186cce83f8",
+    "index.html": "06ddf26d23bae35d661735514dc676050b8605eb3172cd29bd8ed0a8cf36205d",
     "server.py": "4c563ae7c6f710c781da2efacb4ab8ca5609cd470aaaf61e09967db88a332efb"
   }
 }
