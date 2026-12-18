@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mix Bench</title>
-<meta name="mb-version" content="2026-12-11-6">
+<meta name="mb-version" content="2026-12-18-1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -514,7 +514,7 @@ details.setcard[open] > summary.sethead::after{transform:rotate(-135deg);margin-
 <script>
 (function(){
 'use strict';
-var APP_VERSION = "2026-12-11-6";
+var APP_VERSION = "2026-12-18-1";
 var SETTINGS = { finalNic:10, shotNic:20, vg:50, pg:50 };
 var SHOPS = ['Vapable','Vape and Go'];
 var COURIERS = {
@@ -3133,10 +3133,11 @@ function applyPrices(res){
 }
 /* ---------- Prices: every item in one list. Update prices checks both shops and says, per bottle, "No change" or "Now £…" ---------- */
 function priceKeys(){ var out = []; ING.forEach(function(i){ (packsOf(i.id) || !i.p100 ? [i.size] : [i.size, 100]).forEach(function(sz){ out.push({id:i.id, key:keyFor(i.id, sz), size:sz}); }); }); return out; }
-function priceCheckText(){ var c = state.priceCheck; return c && c.t ? 'Last checked ' + when(c.t) + '.' : 'Press Update prices to check today’s prices at both shops.'; }
+function priceCheckText(){ var c = state.priceCheck; return c && c.t ? 'Last checked ' + when(c.t) + '.' : 'Press Update prices to check today’s prices at The Alchemist’s Cupboard.'; }
 function allPricesHtml(){
   var res = (state.priceCheck || {}).res || {}, rows = '';
   SHOPS.forEach(function(shop){
+    if (shop === 'Vapable') return;
     var ks = priceKeys().filter(function(k){ return ingById[k.id].shop === shop; }); if (!ks.length) return;
     rows += '<tr class="pshop"><td colspan="3"><b>' + esc(shop) + '</b>' + (shop === 'Vape and Go' ? ' <span class="small muted">(not checked automatically: change it by hand below)</span>' : '') + '</td></tr>';
     ks.forEach(function(k){
@@ -3147,7 +3148,6 @@ function allPricesHtml(){
   });
   return '<table class="ptable"><thead><tr><th>Item</th><th class="r">Price</th><th>Last check</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
-function vapPriceItems(){ return ING.filter(function(i){ return i.shop === 'Vapable'; }).map(function(i){ var c = (state.cartIds || {})[i.id], d = i.vap || {}; c = (c && +c.pid > 0) ? c : d; var o = {id:i.id, pid:c.pid, vid:c.vid, url:(c.url && /\/product\//.test(c.url)) ? c.url : i.url}; if (i.p100) o.sizes = {'10': d.vid, '100': d.vid100}; return o; }); }
 function acPriceItems(){ return ING.filter(function(i){ return i.ac; }).map(function(i){ var s = {}; s[String(i.size)] = i.ac.vid; if (i.p100 && i.ac.vid100) s['100'] = i.ac.vid100; return {id:i.id, sizes:s}; }); }
 function postJson(url, body){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).then(function(r){ if (!r.ok) throw new Error('x'); return r.json(); }); }
 function applyAcPrices(res){
@@ -3162,17 +3162,15 @@ function updatePrices(){
   var keys = priceKeys(), before = {};
   keys.forEach(function(k){ before[k.key] = {price:priceOfKey(k.key), oos:isOosKey(k.key), was:+((state.prices[k.key] || {}).was) || 0}; });
   priceRun.busy = true; render();
-  var vapItems = vapPriceItems(), acItems = acPriceItems();
+  var acItems = acPriceItems();
   Promise.all([
-    vapItems.length ? postJson('/api/vapable/prices', {items:vapItems}).catch(function(){ return null; }) : Promise.resolve({items:[]}),
     acItems.length ? postJson('/api/ac/prices', {items:acItems}).catch(function(){ return null; }) : Promise.resolve({items:[]})
   ]).then(function(r){
-    var vap = r[0], ac = r[1], bad = {};
-    if (vap) { applyPrices(vap); stockCheck.at = Date.now(); ((state.pricesUpdated || {}).failed || []).forEach(function(n){ bad[n] = 1; }); }
+    var ac = r[0], bad = {};
     if (ac) applyAcPrices(ac).forEach(function(n){ bad[n] = 1; });
     var res = {}, changed = 0, checked = 0;
     keys.forEach(function(k){
-      var i = ingById[k.id], b = before[k.key], shopOk = i.shop === 'Vapable' ? !!vap : (i.shop === AC_SHOP ? !!ac : null);
+      var i = ingById[k.id], b = before[k.key], shopOk = i.shop === AC_SHOP ? !!ac : null;
       if (shopOk === null) return;
       var label = i.name + ' ' + sizeLabelAt(k.id, k.size);
       if (!shopOk || bad[i.name] || bad[label]) { res[k.key] = {k:'warn', t:'Couldn’t check'}; return; }
@@ -3185,7 +3183,7 @@ function updatePrices(){
     });
     state.priceCheck = {t:Date.now(), res:res};
     priceRun.busy = false; keep();
-    toast(!vap && !ac ? 'Couldn’t reach either shop. Is the Mix Bench window open?' : (changed ? changed + ' price' + (changed === 1 ? '' : 's') + ' changed. They’re marked in Prices.' : 'Checked ' + checked + ' prices. No changes.'));
+    toast(!ac ? 'Couldn’t reach The Alchemist’s Cupboard. Is the Mix Bench window open?' : (changed ? changed + ' price' + (changed === 1 ? '' : 's') + ' changed. They’re marked in Prices.' : 'Checked ' + checked + ' prices. No changes.'));
   });
 }
 function orderById(id){ return state.orders.filter(function(x){ return x.id === id; })[0]; }
