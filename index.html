@@ -586,7 +586,8 @@ var RECIPES = [
   {id:'rc',  name:'Rainbow Candy', parts:[['rainbow',12.6],['straw',3.6],['sour',0.5],['sweet',1]]},
   {id:'gb',  name:'Grape Blueberry', parts:[['grape',7.5],['blue',11.4],['sweet',1]]},
   {id:'ban', name:'Banana', parts:[['banana',12],['sweet',1]]},
-  {id:'om',  name:'Orange Mandarin', parts:[['orange',15],['sour',0.5],['sweet',1]]}
+  {id:'om',  name:'Orange Mandarin', parts:[['orange',15],['sour',0.5],['sweet',1]]},
+  {id:'bsr', name:'Blueberry Sour Raspberry', parts:[['blue',9],['rasp',9],['sour',1],['sweet',1]]}
 ];
 var KIT = [
   ['10ml bottles','https://vapable.com/product-category/diy/bottles/'],
@@ -2929,7 +2930,7 @@ function vial(rec){
 function shortName(id){ return {nic:'Nic shot', nicvg:'Nic shot (VG)', pg:'PG', vg:'VG', sweet:'Sweetener'}[id] || ingById[id].name; }
 
 /* the version, so you can tell at a glance whether this copy is the newest (set by tools/set_version.py) */
-var APP_VERSION_PHONE = '2026-12-18-2';
+var APP_VERSION_PHONE = '2026-12-29-1';
 function appVersionText(){ var m = APP_VERSION_PHONE.match(/^(\d{4})-(\d\d)-(\d\d)-(\d+)$/); return m ? 'Version ' + new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + ' (' + m[4] + ')' : ''; }
 /* ---------- tabs ---------- */
 var ICONS = {
